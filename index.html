@@ -76,6 +76,13 @@
     <div class="page">
       <main id="app" data-live></main>
 
+      <details class="fold">
+        <summary><span class="fold__title">Evidence</span><span class="fold__sub">Why each word was flagged, and what was practiced</span></summary>
+        <section id="evidence" class="evidence" aria-label="Evidence and saved reads"></section>
+      </details>
+
+      <details class="fold">
+        <summary><span class="fold__title">Method</span><span class="fold__sub">How a lookalike is found and ranked</span></summary>
       <section id="method" class="method" aria-labelledby="method-title">
         <div class="method__head">
           <span class="tile tile--brand"><svg class="i i-flask-conical" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"/><path d="M6.453 15h11.094"/><path d="M8.5 2h7"/></svg></span>
@@ -92,8 +99,7 @@
           <li class="step"><span class="step__icon"><svg class="i i-list-ordered" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5h10"/><path d="M11 12h10"/><path d="M11 19h10"/><path d="M4 4h1v5"/><path d="M4 9h2"/><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></svg></span><b>Rank pairs</b><span>A bigger sound gap or a more common lookalike ranks higher.</span></li>
         </ol>
       </section>
-
-      <section id="evidence" class="evidence" aria-label="Evidence and saved reads"></section>
+      </details>
 
       <footer id="credits" class="credits" aria-labelledby="credits-title">
         <div class="credits__head">

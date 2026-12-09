@@ -266,8 +266,11 @@ function App() {
           sentence={pair ? sentenceFor(view.result, pair.word) : null} note={notes[pairKey]} onNote={cue => setNotes(current => ({ ...current, [pairKey]: cue }))}
           onCommit={commitPractised} revision={view.revision} />
       </div>
-      <ReadingLog key={view.revision} source={view.input.source} words={words} sessions={sessions} onSave={saveSession} />
     </div>
+    <details className="fold fold--timed">
+      <summary><span className="fold__title">Timed reads</span><span className="fold__sub">Time one read-aloud and save the pace on this device</span></summary>
+      <ReadingLog key={view.revision} source={view.input.source} words={words} sessions={sessions} onSave={saveSession} />
+    </details>
     <p className="sr-only" role="status">{lookupText}</p>
     {evidenceSlot && createPortal(<Evidence pairs={pairs} sessions={sessions} practised={[...practised]} />, evidenceSlot)}
   </>;

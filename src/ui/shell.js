@@ -1,5 +1,5 @@
 // The app shell's behaviour, wired to the plain HTML sidebar in index.html: the active section follows the scroll
-// and a glow glides to it, a chosen section's card flashes once, and on a phone the menu button opens the sidebar.
+// and a glow glides to it, a chosen section's card flashes once (opening it if it is folded away), and on a phone the menu button opens the sidebar.
 import { useEffect } from 'react';
 
 export const isNarrow = () => window.matchMedia('(max-width: 900px)').matches;
@@ -56,6 +56,9 @@ export function useShell() {
     const onClick = e => {
       const a = e.currentTarget;
       const el = document.getElementById(a.dataset.nav);
+      // a section folded away below the reader opens when it is chosen
+      const fold = el?.closest('details');
+      if (fold && !fold.open) fold.open = true;
       preferred = links.indexOf(a);
       lockUntil = performance.now() + 1100;
       activate(preferred);
@@ -78,6 +81,8 @@ export function useShell() {
     window.addEventListener('touchmove', onOwnScroll, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('keydown', onKey);
+    const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+    if (target?.closest('details')) { target.closest('details').open = true; target.scrollIntoView(); }
     // the first pick waits for the work area to be drawn
     const first = setTimeout(pick, 60);
     return () => {

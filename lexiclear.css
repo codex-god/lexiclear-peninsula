@@ -436,6 +436,19 @@ button { font: inherit; color: inherit; }
 .start__u { text-decoration: none; border-bottom: 3px solid var(--letters); }
 @media (max-width: 1180px) { .start { order: 0; margin: 0; } }
 @media (max-width: 760px) { .start { grid-template-columns: 1fr; gap: 0; padding: 4px 0; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); } .start li { padding: 7px 14px; box-shadow: none; background: none; font-size: 16px; } .start__or { flex-basis: 100%; padding-left: 42px; margin-top: -8px; } }
+/* ---------------------------------------------------------------- folded sections */
+.fold { margin: var(--gap) 0 0; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.fold > summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; padding: 18px 22px 18px 52px; position: relative; cursor: pointer; list-style: none; border-radius: 20px; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: ""; position: absolute; left: 22px; top: 50%; width: 9px; height: 9px; margin-top: -6px; border-right: 2.5px solid var(--brand); border-bottom: 2.5px solid var(--brand); transform: rotate(-45deg); transition: transform .25s var(--ease); }
+.fold[open] > summary::before { transform: rotate(45deg); margin-top: -8px; }
+.fold > summary:hover { background: var(--surface-2); }
+.fold > summary:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.fold__title { font: 600 19px/1.2 var(--display); color: var(--ink); }
+.fold__sub { font-size: 15.5px; color: var(--muted); }
+.fold[open] { background: transparent; border-color: transparent; box-shadow: none; }
+.fold[open] > summary { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.fold > .method, .fold > .evidence, .fold > .card { margin-top: 12px; }
 /* ---------------------------------------------------------------- practice */
 .practice { --delay: 360ms; }
 .practice__body { padding: 0 20px 20px; }
@@ -622,6 +635,7 @@ button { font: inherit; color: inherit; }
   .ranked { order: 4; }
   .practice { order: 5; }
   .timer { order: 6; }
+  .fold--timed { order: 6; margin: 0; }
   .credits__cols { grid-template-columns: 1fr; gap: 20px; }
 }
 @media (max-width: 620px) {
