@@ -67,7 +67,7 @@ function Evidence({ pairs, sessions, practised }) {
 
 function App() {
   const [draft, setDraft] = useState(texts[0].text);
-  const [wiki, setWiki] = useState(null);
+  const [wikis, setWikis] = useState([]);
   const [started, setStarted] = useState(false);
   const [view, setView] = useState(() => ({ input: texts[0], result: compute(texts[0]), revision: 0 }));
   const [selected, setSelected] = useState(null);
@@ -124,17 +124,20 @@ function App() {
     // check the opening fable with Datamuse right away; the included dictionary already covers it offline
     analyze(texts[0]);
     const request = new AbortController();
-    const query = new URLSearchParams({ action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', redirects: '1', titles: 'Photosynthesis', format: 'json', origin: '*' });
+    // two live Wikipedia passages: a science article, and the Bay Area Peninsula this hackathon is named for
+    const LIVE = [{ title: 'Photosynthesis', label: 'Photosynthesis' }, { title: 'San Francisco Peninsula', label: 'The Peninsula', place: true }];
+    const query = new URLSearchParams({ action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', exlimit: 'max', redirects: '1', titles: LIVE.map(w => w.title).join('|'), format: 'json', origin: '*' });
     (async () => {
       try {
         const response = await fetch('https://en.wikipedia.org/w/api.php?' + query, { signal: request.signal });
         if (!response.ok) return;
         const data = await response.json();
-        const article = Object.values(data.query?.pages || {})[0];
-        const text = article?.extract?.split(/\n+/).find(s => s.trim().length > 120)?.trim();
-        if (!text) return;
-        // a live science article joins the library; the fable stays open
-        setWiki({ text, source: 'Wikipedia, Photosynthesis', url: 'https://en.wikipedia.org/wiki/Photosynthesis', title: 'Photosynthesis', live: true });
+        const pages = Object.values(data.query?.pages || {});
+        // the live articles join the library; the fable stays open
+        setWikis(LIVE.flatMap(w => {
+          const text = pages.find(p => p.title === w.title)?.extract?.split(/\n+/).find(s => s.trim().length > 120)?.trim();
+          return text ? [{ text, source: `Wikipedia, ${w.title}`, url: `https://en.wikipedia.org/wiki/${w.title.replace(/ /g, '_')}`, title: w.label, live: true, place: w.place }] : [];
+        }));
       } catch { /* The library keeps its included passages. */ }
     })();
     const paste = () => {
@@ -190,8 +193,9 @@ function App() {
   const tasks = [{ id: `lookup-${view.revision}`, label: lexical === 'loading' ? 'Checking pronunciations' : lexical === 'failed' ? 'Dictionary fallback used' : lexical === 'partial' ? 'Some words unchecked' : 'Passage checked', detail: lexical === 'loading' ? undefined : `${view.result.lookedUp} looked up`, status: lexical === 'loading' ? 'running' : lexical === 'failed' ? 'error' : 'done', ...(lexical === 'failed' || lexical === 'partial' ? { action: { label: 'Retry', onClick: () => analyze(view.input) } } : {}) }];
 
   const fables = texts.filter(t => t.id >= 4);
-  const library = [...fables, ...(wiki ? [wiki] : []), ...texts.filter(t => t.id < 4)];
-  const examples = [{ label: 'a fable', text: fables[0] }, { label: 'another fable', text: fables[1] }, ...(wiki ? [{ label: 'a science article', text: wiki }] : [])];
+  const library = [...fables, ...wikis, ...texts.filter(t => t.id < 4)];
+  const science = wikis.find(w => !w.place);
+  const examples = [{ label: 'a fable', text: fables[0] }, { label: 'another fable', text: fables[1] }, ...(science ? [{ label: 'a science article', text: science }] : [])];
   const pick = t => { interacted.current = true; setStarted(true); setDraft(t.text); analyze(t); if (isNarrow()) setMenu(false); };
   const pastedInput = () => texts.find(t => t.text === draft) || (view.input.text === draft ? view.input : { text: draft, source: 'Your passage', title: 'Your passage' });
 
