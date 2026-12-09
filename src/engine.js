@@ -130,6 +130,8 @@ const withoutStress = phones => phones.map(p => p.replace(/[012]/g, ''));
 // Raised from 1 to 5 after testing on fables: at 1, rare neighbors such as stokes, pertain and throughput were shown
 // next to real traps.
 export const MIN_NEIGHBOR_FREQUENCY = 5;
+// Uses per million words below which an always-capitalized passage word is treated as a name.
+const NAME_FREQUENCY = 10;
 // Archaic words a child does not meet in homework, even when old texts make them frequent enough to pass the floor.
 const ARCHAIC = new Set('thee thou thy thine hath doth ere hast canst shalt wilt wert'.split(' '));
 // The confusions reading teachers see again and again in dyslexic readers: reversals (was / saw, on / no), b and d,
@@ -164,10 +166,14 @@ export function compute(input, lookups = {}) {
   const text = input.text;
   const tokens = tokenize(text);
   const rows = [];
+  // a word that is capitalized every time it appears and is rare as a common word is most likely a name (Clara,
+  // Mateo): a reader is not tripped by it the way the engine assumes, so it is not flagged. County stays: it is common.
+  const lower = new Set(tokens.filter(t => t.text[0] === t.text[0].toLowerCase()).map(t => t.word));
   for (const word of uniqueContent(tokens)) {
     const live = Object.hasOwn(lookups, word) ? lookups[word] : null;
     const target = live?.[word] ?? starter[word];
     if (!target?.phones?.length) continue;
+    if (!lower.has(word) && target.frequency != null && target.frequency < NAME_FREQUENCY) continue;
     const lexicon = live ? { ...starter, ...live } : starter;
     const targetSounds = withoutStress(target.phones);
     let best;
