@@ -123,6 +123,8 @@ button { font: inherit; color: inherit; }
 .side__source { padding-top: 14px; border-top: 1px solid var(--night-line); }
 .side__foot { display: flex; align-items: flex-start; gap: 10px; margin: auto 4px 0; padding: 13px 12px; border-radius: 14px; background: rgba(255, 255, 255, .05); font-size: 15px; line-height: 1.4; color: var(--night-text); }
 .side__foot .i { color: #7ee2b2; margin-top: 2px; }
+.side__new { margin-top: 8px; background: rgba(141, 112, 255, .14); }
+.side__new .i { color: #c7b8ff; }
 
 /* the passage chooser inside the sidebar: the carriage tabs on night */
 .side .tabs .border-b { border-color: var(--night-line) !important; }
