@@ -71,6 +71,19 @@ export function useShell() {
       card.classList.add('is-flash');
       setTimeout(() => card.classList.remove('is-flash'), 1400);
     };
+    // a link outside the nav (the "How it changed" link under the title) opens its folded section too
+    const onFoldLink = e => {
+      const a = e.target.closest?.('a[data-open-fold]');
+      if (!a) return;
+      const el = document.getElementById(a.getAttribute('href').slice(1));
+      const fold = el?.closest('details');
+      if (!fold) return;
+      e.preventDefault();
+      fold.open = true;
+      if (isNarrow()) setMenu(false);
+      requestAnimationFrame(() => fold.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      history.replaceState(null, '', a.getAttribute('href'));
+    };
     const onMenu = () => setMenu(!document.body.classList.contains('nav-open'));
     const onOwnScroll = () => { preferred = -1; };      // the reader scrolled by hand: the scroll decides again
     const onKey = e => { if (e.key === 'Escape' && document.body.classList.contains('nav-open')) setMenu(false); };
@@ -81,6 +94,7 @@ export function useShell() {
     window.addEventListener('touchmove', onOwnScroll, { passive: true });
     window.addEventListener('resize', onResize);
     document.addEventListener('keydown', onKey);
+    document.addEventListener('click', onFoldLink);
     const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
     if (target?.closest('details')) { target.closest('details').open = true; target.scrollIntoView(); }
     // the first pick waits for the work area to be drawn
@@ -95,6 +109,7 @@ export function useShell() {
       window.removeEventListener('touchmove', onOwnScroll);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('click', onFoldLink);
     };
   }, []);
 }
