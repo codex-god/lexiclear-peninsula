@@ -1,4 +1,4 @@
-// Practice before reading, for the pair on the Compare card: a read-and-point exercise, a "which word fits?" check
+// Practice before reading, for the pair on the Compare card: a read-and-point exercise, hear both words, a "which word fits?" check
 // built from the passage's own sentence, a cue of the reader's own, and a practiced mark kept on this device.
 // Everything here runs in the browser; nothing is sent anywhere.
 import React, { useMemo, useState } from 'react';
@@ -7,6 +7,7 @@ import { Part } from '../part_slot.jsx';
 import { PracticeCheck } from '../contrast_tools.jsx';
 import MorphPopover from '../parts/morph-popover/morph-popover';
 import { align } from './align.js';
+import { HearBoth } from './speak.jsx';
 
 // The sentence of the passage that holds the first use of `word`, split around that use.
 export function sentenceFor(result, word) {
@@ -79,6 +80,7 @@ export function Practice({ pair, pairKey, practiceKey, done, sentence, note, onN
     {head}
     <div className="practice__body">
       <p className="practice__say"><Volume2 size={20} strokeWidth={2.2} aria-hidden="true" /><span>Read <b>{pair.word}</b>, then <b className="t-letters">{pair.neighbor}</b>. Point to the letters that change.</span></p>
+      <HearBoth a={pair.word} b={pair.neighbor} />
       {sentence && <FitCheck key={`${revision}:${pairKey}`} pair={pair} sentence={sentence} />}
       <div className="practice__pair">
         <Part id="morph-popover" role="control" className="cue"><MorphPopover key={`${revision}:${pairKey}`} icon={<MessageSquarePlus aria-hidden="true" />} label={note ? 'Edit your cue' : 'Add a cue'} placeholder={`What helps tell ${pair.word} and ${pair.neighbor} apart?`} sentLabel="Cue added" width={300} align="start" onSubmit={onNote} /></Part>

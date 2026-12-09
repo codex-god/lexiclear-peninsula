@@ -8,6 +8,7 @@ import SplitFlapText from '../parts/split-flap-text/split-flap-text';
 import GaugeChart from '../parts/an3-gauge-chart/animata/graphs/gauge-chart';
 import { NumberTicker } from '../parts/mix3-magic-number-ticker/registry/magicui/number-ticker';
 import { align, bare, letterEdits, perMillion } from './align.js';
+import { HearBoth } from './speak.jsx';
 
 function Stress({ phone }) {
   const m = /^([A-Z]+)([012])?$/.exec(phone);
@@ -100,7 +101,7 @@ export function Inspector({ pair, index, count, onStep, practised }) {
 
     <div className="compare__body" key={key}>
       <section className="sec" aria-labelledby="sounds-title">
-        <div className="sec__head"><span className="sec__icon sec__icon--sounds"><Ear size={18} strokeWidth={2.2} aria-hidden="true" /></span><h3 id="sounds-title" className="sec__title">What the ear hears</h3><span className="pill pill--sounds">{pair.delta} {pair.delta === 1 ? 'edit' : 'edits'}</span></div>
+        <div className="sec__head"><span className="sec__icon sec__icon--sounds"><Ear size={18} strokeWidth={2.2} aria-hidden="true" /></span><h3 id="sounds-title" className="sec__title">What the ear hears</h3><span className="pill pill--sounds">{pair.delta} {pair.delta === 1 ? 'edit' : 'edits'}</span><HearBoth a={pair.word} b={pair.neighbor} compact /></div>
         <SoundRow cols={sounds} labels={[pair.word, pair.neighbor]} />
       </section>
 
