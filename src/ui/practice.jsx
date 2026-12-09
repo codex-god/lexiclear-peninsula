@@ -1,15 +1,71 @@
-// Practice before reading, for the pair on the Compare card: a read-and-point exercise, a reading grade, a drill
-// written by Claude through the relay (hold to send, so nothing is sent by accident), a cue of the reader's own,
-// and a practiced mark kept on this device.
-import React from 'react';
-import { Target, Volume2, GraduationCap, PenLine, Sparkles, MessageSquarePlus, StickyNote, Printer, LoaderCircle, TriangleAlert, Wand } from 'lucide-react';
+// Practice before reading, for the pair on the Compare card: a read-and-point exercise, a "which word fits?" check
+// built from the passage's own sentence, a cue of the reader's own, and a practiced mark kept on this device.
+// Everything here runs in the browser; nothing is sent anywhere.
+import React, { useMemo, useState } from 'react';
+import { Target, Volume2, MessageSquarePlus, StickyNote, CircleCheck, CircleX, RotateCcw, Puzzle } from 'lucide-react';
 import { Part } from '../part_slot.jsx';
 import { PracticeCheck } from '../contrast_tools.jsx';
-import DetentDial from '../parts/detent-dial/detent-dial';
-import HoldButton from '../parts/pk3-kokonut-hold-button/components/kokonutui/hold-button';
 import MorphPopover from '../parts/morph-popover/morph-popover';
+import { align } from './align.js';
 
-export function Practice({ pair, pairKey, practiceKey, done, grade, onGrade, drill, onDrill, note, onNote, onCommit, revision }) {
+// The sentence of the passage that holds the first use of `word`, split around that use.
+export function sentenceFor(result, word) {
+  const t = result.tokens.find(x => x.word === word);
+  if (!t) return null;
+  const text = result.text;
+  let start = t.at;
+  while (start > 0 && !/[.!?\n]/.test(text[start - 1])) start--;
+  let end = t.at + t.text.length;
+  while (end < text.length && !/[.!?\n]/.test(text[end])) end++;
+  if (end < text.length && text[end] !== '\n') end++;
+  const before = text.slice(start, t.at).replace(/^[\s"'“‘(]+/, '');
+  const after = text.slice(t.at + t.text.length, end).trimEnd();
+  // very long sentences are cut to about twelve words each side of the blank
+  const clip = (s, fromEnd) => {
+    const w = s.split(/(\s+)/);
+    if (w.length <= 25) return s;
+    return fromEnd ? '… ' + w.slice(-24).join('') : w.slice(0, 24).join('') + ' …';
+  };
+  return { before: clip(before, true), after: clip(after, false), shown: t.text };
+}
+
+// A word with the letters that differ from `other` marked.
+function Marked({ word, other, tone }) {
+  const cols = align([...word], [...other]);
+  return <span className={`fit__word fit__word--${tone}`}>{cols.map((c, i) => c.a == null ? null
+    : <span key={i} className={c.same ? undefined : 'fit__diff'}>{c.a}</span>)}</span>;
+}
+
+function FitCheck({ pair, sentence }) {
+  // the order of the two buttons is fixed per pair, so it does not jump on every render
+  const options = useMemo(() => {
+    const flip = [...pair.word + pair.neighbor].reduce((s, ch) => s + ch.charCodeAt(0), 0) % 2 === 1;
+    return flip ? [pair.neighbor, pair.word] : [pair.word, pair.neighbor];
+  }, [pair]);
+  const [picked, setPicked] = useState(null);
+  const right = picked === pair.word;
+  const caseLike = w => (/^[A-Z]/.test(sentence.shown) ? w[0].toUpperCase() + w.slice(1) : w);
+  return <div className="fit" aria-live="polite">
+    <p className="fit__q"><Puzzle size={18} strokeWidth={2.2} aria-hidden="true" />Which word fits?</p>
+    <p className="fit__sentence">{sentence.before}
+      {picked && right ? <b className="fit__filled">{sentence.shown}</b> : <span className="fit__blank" aria-label="blank">{' '.repeat(Math.max(4, pair.word.length))}</span>}
+      {sentence.after}</p>
+    <div className="fit__options" role="group" aria-label="Choose the word that fits the sentence">
+      {options.map(w => {
+        const state = picked === w ? (w === pair.word ? ' is-right' : ' is-wrong') : '';
+        return <button key={w} type="button" className={`fit__opt${state}`} disabled={picked != null && right} onClick={() => setPicked(w)}>{caseLike(w)}</button>;
+      })}
+    </div>
+    {picked && <div className={`fit__result${right ? ' is-right' : ' is-wrong'}`} role="status">
+      {right ? <CircleCheck size={20} strokeWidth={2.2} aria-hidden="true" /> : <CircleX size={20} strokeWidth={2.2} aria-hidden="true" />}
+      <span>{right ? <>Yes, <b>{pair.word}</b> fits. </> : <>Not this time: <b>{pair.neighbor}</b> is a different word. </>}
+        Look at the letters that change: <Marked word={pair.word} other={pair.neighbor} tone="ink" /> and <Marked word={pair.neighbor} other={pair.word} tone="letters" />.</span>
+      {!right && <button type="button" className="linkbtn" onClick={() => setPicked(null)}><RotateCcw size={15} aria-hidden="true" />Try again</button>}
+    </div>}
+  </div>;
+}
+
+export function Practice({ pair, pairKey, practiceKey, done, sentence, note, onNote, onCommit, revision }) {
   const head = <header className="card__head">
     <span className="tile tile--ok"><Target size={22} strokeWidth={2} aria-hidden="true" /></span>
     <div className="card__titles">
@@ -22,31 +78,13 @@ export function Practice({ pair, pairKey, practiceKey, done, grade, onGrade, dri
   return <section className="card practice" id="practice" aria-labelledby="practice-title">
     {head}
     <div className="practice__body">
-      <p className="practice__say"><Volume2 size={20} strokeWidth={2.2} aria-hidden="true" /><span>Read <b>{pair.word}</b>, then <b className="t-letters">{pair.neighbor}</b>. Point to the letters that change and say which word fits the passage.</span></p>
-      <div className="practice__row">
-        <div className="grade">
-          <Part id="detent-dial" role="control" className="grade__dial"><DetentDial label="Reading grade" min={1} max={12} step={1} size={112} value={grade} onValueChange={onGrade} formatValue={value => `${value}`} /></Part>
-          <span className="grade__label" aria-hidden="true"><GraduationCap size={16} strokeWidth={2.2} />Grade</span>
-        </div>
-        <div className="practice__actions">
-          <Part id="pk3-kokonut-hold-button" role="control" className="hold"><HoldButton type="button" variant="grey" icon={PenLine} holdDuration={700} holdingLabel="Keep holding" completeLabel="Writing" resetAfter={900} onHoldComplete={onDrill} disabled={drill.loading}>{drill.loading ? 'Writing drill' : 'Hold to write a drill'}</HoldButton></Part>
-          <p className="practice__fine"><Sparkles size={16} strokeWidth={2.2} aria-hidden="true" /><span>Grade {grade} sentences by Claude. Only the two words and the grade are sent.</span></p>
-        </div>
-      </div>
+      <p className="practice__say"><Volume2 size={20} strokeWidth={2.2} aria-hidden="true" /><span>Read <b>{pair.word}</b>, then <b className="t-letters">{pair.neighbor}</b>. Point to the letters that change.</span></p>
+      {sentence && <FitCheck key={`${revision}:${pairKey}`} pair={pair} sentence={sentence} />}
       <div className="practice__pair">
         <Part id="morph-popover" role="control" className="cue"><MorphPopover key={`${revision}:${pairKey}`} icon={<MessageSquarePlus aria-hidden="true" />} label={note ? 'Edit your cue' : 'Add a cue'} placeholder={`What helps tell ${pair.word} and ${pair.neighbor} apart?`} sentLabel="Cue added" width={300} align="start" onSubmit={onNote} /></Part>
         <PracticeCheck pairKey={practiceKey} done={done} onCommit={onCommit} />
       </div>
       {note && <p className="practice-cue" role="status"><StickyNote size={19} strokeWidth={2.2} aria-hidden="true" /><span><b>Your cue</b>{note}</span></p>}
-      {(drill.text || drill.error || drill.loading) && <div className="drill-sheet" aria-live="polite">
-        <div className="drill-sheet__head">
-          <span>{drill.loading ? <LoaderCircle className="spin" size={17} aria-hidden="true" /> : drill.text ? <Wand size={17} aria-hidden="true" /> : <TriangleAlert size={17} aria-hidden="true" />}{drill.loading ? 'Claude is writing' : drill.text ? `Grade ${grade} drill, written by Claude` : 'Drill unavailable'}</span>
-          {drill.text && <button type="button" className="linkbtn" onClick={() => window.print()}><Printer size={16} aria-hidden="true" />Print</button>}
-        </div>
-        {drill.loading ? <p className="drill-sheet__wait">Sending only “{pair.word}”, “{pair.neighbor}” and grade {grade}.</p>
-          : drill.text ? <p style={{ whiteSpace: 'pre-line' }}>{drill.text}</p>
-            : <p>{drill.why ? `${drill.why} ` : ''}Use the read-and-point exercise above, or hold again to retry.</p>}
-      </div>}
     </div>
   </section>;
 }
