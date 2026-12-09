@@ -1,12 +1,12 @@
-// The passage chooser in the sidebar: the library (the Wikipedia passage fetched on load and three public-domain
-// texts), a pasted passage, or a plain-text file. The carriage-return tabs switch between the three.
+// The passage chooser in the sidebar: the library (two Aesop fables, a Wikipedia passage fetched on load and three
+// public-domain texts), a pasted passage, or a plain-text file. The carriage-return tabs switch between the three.
 import React from 'react';
-import { LibraryBig, ClipboardPaste, FileUp, Leaf, Bird, Landmark, BookHeart, FileText, Upload, ScanText } from 'lucide-react';
+import { LibraryBig, ClipboardPaste, FileUp, Leaf, Bird, Landmark, BookHeart, FileText, Upload, ScanText, Turtle, Wheat } from 'lucide-react';
 import { Part } from '../part_slot.jsx';
 import StatusButton from '../parts/an3-status-button/animata/button/status-button';
 import { CarriageReturn } from '../parts/awm-ns-tabs-carriage/registry/core/tabs-carriage/component';
 
-const ICONS = { 1: Bird, 2: Landmark, 3: BookHeart };
+const ICONS = { 1: Bird, 2: Landmark, 3: BookHeart, 4: Turtle, 5: Wheat };
 const iconFor = t => (t.live ? Leaf : ICONS[t.id] || FileText);
 // the author and the year, from a source line such as "Charles Darwin, On the Origin of Species, chapter IV (1859)"
 const byline = t => {
@@ -16,7 +16,7 @@ const byline = t => {
   return year && who.length + year.length < 20 ? `${who}, ${year}` : who;
 };
 
-export function SourcePanel({ tab, setTab, library, current, onPick, draft, onDraft, onAnalyze, busy, checked, openFile, fileError }) {
+export function SourcePanel({ tab, setTab, library, current, onPick, draft, onDraft, onAnalyze, busy, checked, openFile, fileError, examples = [] }) {
   const tabs = [
     { id: 'library', label: <><LibraryBig aria-hidden="true" />Library</>, content: <ul className="shelf">{library.map(t => {
       const on = t === current || (t.id && t.text === current.text);
@@ -28,8 +28,9 @@ export function SourcePanel({ tab, setTab, library, current, onPick, draft, onDr
     })}</ul> },
     { id: 'paste', label: <><ClipboardPaste aria-hidden="true" />Paste</>, content: <form className="paste" onSubmit={e => { e.preventDefault(); onAnalyze(); }}>
       <label htmlFor="input" className="sr-only">Reading assignment</label>
-      <textarea id="input" rows={7} value={draft} placeholder="Paste a paragraph from a school reading assignment" onChange={e => onDraft(e.target.value)} required />
+      <textarea id="input" rows={7} value={draft} placeholder="Paste tonight's reading: a page of a book, a worksheet, a school article" onChange={e => onDraft(e.target.value)} required />
       <Part id="an3-status-button" role="control" className="paste__go"><StatusButton label="Analyze passage" icon={<ScanText aria-hidden="true" className="h-4 w-4" />} type="submit" busy={busy} checked={checked} disabled={!draft.trim()} /></Part>
+      {examples.length > 0 && <div className="tryline"><span>No reading handy? Try</span>{examples.map(x => <button key={x.label} type="button" className="trypill" onClick={() => onPick(x.text)}>{x.label}</button>)}</div>}
     </form> },
     { id: 'file', label: <><FileUp aria-hidden="true" />File</>, content: <div className="filepick">
       <label className="filepick__drop">

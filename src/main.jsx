@@ -65,6 +65,8 @@ function Evidence({ pairs, sessions, practised }) {
 
 function App() {
   const [draft, setDraft] = useState(texts[0].text);
+  const [wiki, setWiki] = useState(null);
+  const [started, setStarted] = useState(false);
   const [view, setView] = useState(() => ({ input: texts[0], result: compute(texts[0]), revision: 0 }));
   const [selected, setSelected] = useState(null);
   const [lexical, setLexical] = useState('local');
@@ -117,6 +119,8 @@ function App() {
   }
 
   useEffect(() => {
+    // check the opening fable with Datamuse right away; the included dictionary already covers it offline
+    analyze(texts[0]);
     const request = new AbortController();
     const query = new URLSearchParams({ action: 'query', prop: 'extracts', exintro: '1', explaintext: '1', redirects: '1', titles: 'Photosynthesis', format: 'json', origin: '*' });
     (async () => {
@@ -126,17 +130,18 @@ function App() {
         const data = await response.json();
         const article = Object.values(data.query?.pages || {})[0];
         const text = article?.extract?.split(/\n+/).find(s => s.trim().length > 120)?.trim();
-        if (!text || version.current || interacted.current) return;
-        const input = { text, source: 'Wikipedia, Photosynthesis', url: 'https://en.wikipedia.org/wiki/Photosynthesis', title: 'Photosynthesis', live: true };
-        setDraft(text);
-        await analyze(input);
-      } catch { /* Keep the sourced passage already on screen. */ }
+        if (!text) return;
+        // a live science article joins the library; the fable stays open
+        setWiki({ text, source: 'Wikipedia, Photosynthesis', url: 'https://en.wikipedia.org/wiki/Photosynthesis', title: 'Photosynthesis', live: true });
+      } catch { /* The library keeps its included passages. */ }
     })();
     const paste = () => {
       interacted.current = true;
+      setStarted(true);
       setTab('paste');
       if (isNarrow()) setMenu(true);
-      setTimeout(() => document.getElementById('input')?.focus(), 80);
+      // the box still holds the open passage: select it, so a paste replaces it
+      setTimeout(() => { const el = document.getElementById('input'); el?.focus(); el?.select(); }, 80);
     };
     window.addEventListener('lexiclear:paste', paste);
     return () => { request.abort(); controller.current?.abort(); window.removeEventListener('lexiclear:paste', paste); };
@@ -160,7 +165,7 @@ function App() {
     }
   }
 
-  function select(word) { interacted.current = true; setSelected(word); }
+  function select(word) { interacted.current = true; setStarted(true); setSelected(word); }
   function step(d) { if (pairs.length) select(pairs[(pairIndex + d + pairs.length) % pairs.length].word); }
   function commitPractised(key) {
     const { list, saved } = storePractised(key);
@@ -182,7 +187,10 @@ function App() {
   }[lexical];
   const tasks = [{ id: `lookup-${view.revision}`, label: lexical === 'loading' ? 'Checking pronunciations' : lexical === 'failed' ? 'Dictionary fallback used' : lexical === 'partial' ? 'Some words unchecked' : 'Passage checked', detail: lexical === 'loading' ? undefined : `${view.result.lookedUp} looked up`, status: lexical === 'loading' ? 'running' : lexical === 'failed' ? 'error' : 'done', ...(lexical === 'failed' || lexical === 'partial' ? { action: { label: 'Retry', onClick: () => analyze(view.input) } } : {}) }];
 
-  const library = [...(view.input.live ? [view.input] : []), ...texts];
+  const fables = texts.filter(t => t.id >= 4);
+  const library = [...fables, ...(wiki ? [wiki] : []), ...texts.filter(t => t.id < 4)];
+  const examples = [{ label: 'a fable', text: fables[0] }, { label: 'another fable', text: fables[1] }, ...(wiki ? [{ label: 'a science article', text: wiki }] : [])];
+  const pick = t => { interacted.current = true; setStarted(true); setDraft(t.text); analyze(t); if (isNarrow()) setMenu(false); };
   const pastedInput = () => texts.find(t => t.text === draft) || (view.input.text === draft ? view.input : { text: draft, source: 'Your passage', title: 'Your passage' });
 
   const spacingVars = { normal: ['0em', '0em', 1.8], wide: ['0.04em', '0.12em', 1.95], wider: ['0.09em', '0.26em', 2.1] }[prefs.spacing] || ['0em', '0em', 1.8];
@@ -197,11 +205,17 @@ function App() {
   return <>
     {statusSlot && createPortal(<Part id="status-island" role="result display"><StatusIsland tasks={tasks} /></Part>, statusSlot)}
     {sourceSlot && createPortal(<SourcePanel tab={tab} setTab={setTab} library={library} current={view.input}
-      onPick={t => { interacted.current = true; setDraft(t.text); analyze(t); if (isNarrow()) setMenu(false); }}
+      onPick={pick} examples={examples}
       draft={draft} onDraft={v => { interacted.current = true; fileVersion.current++; setDraft(v); }}
       onAnalyze={() => { if (draft.trim()) { analyze(pastedInput()); if (isNarrow()) setMenu(false); } }}
       busy={lexical === 'loading' && draft === view.input.text} checked={lexical === 'live' && draft === view.input.text}
       openFile={e => { openFile(e); if (isNarrow()) setMenu(false); }} fileError={fileError} />, sourceSlot)}
+
+    {!started && <ol className="start" aria-label="How to start">
+      <li><span className="start__n">1</span><button type="button" className="start__go" onClick={() => window.dispatchEvent(new Event('lexiclear:paste'))}>Paste tonight's reading</button><span className="start__or">or use the fable below</span></li>
+      <li><span className="start__n">2</span><span>Tap a word with a <u className="start__u">coral line</u></span></li>
+      <li><span className="start__n">3</span><span>Hear both words, then practice</span></li>
+    </ol>}
 
     <Kpis words={words} lookedUp={view.result.lookedUp} total={total} pairs={pairs.length} practised={practisedHere} lexical={lexical} title={title} />
 

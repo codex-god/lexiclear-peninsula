@@ -52,7 +52,20 @@ leases L IY1 S IH0 Z
 form F AO1 R M
 from F R AH1 M
 heat HH IY1 T
-head HH EH1 D`;
+head HH EH1 D
+though DH OW1
+waking W EY1 K IH0 NG
+making M EY1 K IH0 NG
+swift S W IH1 F T
+shift SH IH1 F T
+never N EH1 V ER0
+fever F IY1 V ER0
+reached R IY1 CH T
+reacted R IY0 AE1 K T IH0 D
+every EH1 V ER0 IY0
+very V EH1 R IY0
+bother B AA1 DH ER0
+other AH1 DH ER0`;
 const starter = Object.assign(Object.create(null), Object.fromEntries(entries.split('\n').map(line => {
   const [word, ...phones] = line.split(' ');
   return [word, { phones, frequency: null }];
