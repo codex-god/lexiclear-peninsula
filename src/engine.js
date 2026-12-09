@@ -107,6 +107,15 @@ const withoutStress = phones => phones.map(p => p.replace(/[012]/g, ''));
 // (often misspellings or archaic forms, such as "waer" for water) are skipped. Entries without a frequency, the
 // included dictionary, are kept.
 export const MIN_NEIGHBOR_FREQUENCY = 1;
+// Two forms of one word (release, releases and released; walk and walked) are not a lookalike a reader confuses: skip a
+// pair when the longer word is the shorter one plus an inflection ending. Magic-e pairs such as plan and plane stay.
+const ENDINGS = ['s', 'es', 'd', 'ed', 'ing', 'ly'];
+const stems = w => [w, ...ENDINGS.filter(e => w.length > e.length + 2 && w.endsWith(e)).map(e => w.slice(0, -e.length))];
+// true when the two words share a stem once an ending is taken off: release / releases, releases / released
+export function inflected(a, b) {
+  const one = new Set(stems(a));
+  return stems(b).some(s => one.has(s));
+}
 export function changed(a, b) {
   let start = 0, end = 0;
   while (start < Math.min(a.length, b.length) && a[start] === b[start]) start++;
@@ -129,6 +138,7 @@ export function compute(input, lookups = {}) {
       if (entry.frequency != null && entry.frequency < MIN_NEIGHBOR_FREQUENCY) continue;
       const edit = spelling(word, neighbor);
       if (!edit) continue;
+      if (inflected(word, neighbor)) continue;
       const delta = distance(targetSounds, withoutStress(entry.phones));
       if (!delta) continue;
       const divergence = delta / Math.max(target.phones.length, entry.phones.length);
