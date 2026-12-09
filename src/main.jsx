@@ -14,6 +14,7 @@ import { Ranked } from './ui/ranked.jsx';
 import { SourcePanel } from './ui/source.jsx';
 import { Practice, sentenceFor } from './ui/practice.jsx';
 import { useShell, isNarrow, setMenu } from './ui/shell.js';
+import { CompareJump } from './ui/jump.jsx';
 import { letterEdits, perMillion } from './ui/align.js';
 import { TaprootTrace } from './parts/awm-ns-tree-root-trace/registry/core/tree-root-trace/component';
 import { StatusIsland } from './parts/status-island/status-island';
@@ -142,7 +143,7 @@ function App() {
       setTab('paste');
       if (isNarrow()) setMenu(true);
       // the box still holds the open passage: select it, so a paste replaces it
-      setTimeout(() => { const el = document.getElementById('input'); el?.focus(); el?.select(); }, 80);
+      setTimeout(() => { const el = document.getElementById('input'); el?.focus({ preventScroll: true }); el?.select(); el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 80);
     };
     window.addEventListener('lexiclear:paste', paste);
     return () => { request.abort(); controller.current?.abort(); window.removeEventListener('lexiclear:paste', paste); };
@@ -229,7 +230,7 @@ function App() {
               <h2 id="reader-title" className="card__title">{title}</h2>
               <p className="card__sub runhead" title={lookupText}>
                 <span>{view.input.url ? <><Link2 size={16} strokeWidth={2.2} aria-hidden="true" /><a href={view.input.url}>{view.input.source}<ExternalLink size={14} aria-hidden="true" /></a></> : <><FileText size={16} strokeWidth={2.2} aria-hidden="true" />{view.input.source}</>}</span>
-                <span><WholeWord size={16} strokeWidth={2.2} aria-hidden="true" />{words} words</span>
+                <span><WholeWord size={16} strokeWidth={2.2} aria-hidden="true" />{words} {words === 1 ? 'word' : 'words'}</span>
                 <span><ScanEye size={16} strokeWidth={2.2} aria-hidden="true" />{pairs.length} {pairs.length === 1 ? 'lookalike' : 'lookalikes'} marked</span>
               </p>
             </div>
@@ -272,6 +273,7 @@ function App() {
       <summary><span className="fold__title">Timed reads</span><span className="fold__sub">Time one read-aloud and save the pace on this device</span></summary>
       <ReadingLog key={view.revision} source={view.input.source} words={words} sessions={sessions} onSave={saveSession} />
     </details>
+    <CompareJump pair={pair} />
     <p className="sr-only" role="status">{lookupText}</p>
     {evidenceSlot && createPortal(<Evidence pairs={pairs} sessions={sessions} practised={[...practised]} />, evidenceSlot)}
   </>;
