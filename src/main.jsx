@@ -31,6 +31,7 @@ function loadView() {
 function Evidence({ pairs, sessions, practised }) {
   const key = pairs.map(pairKeyOf).join('|');
   const nodes = pairs.map((p, i) => ({ id: `${p.word}:${p.neighbor}`, label: `${i + 1}. ${p.word} / ${p.neighbor}`, children: [
+    ...(p.classic ? [{ id: `${p.word}-classic`, label: 'A classic confusion for dyslexic readers, always checked' }] : []),
     { id: `${p.word}-spelling`, label: `Spelling: ${p.edit.toLowerCase()} (${letterEdits(p)} ${letterEdits(p) === 1 ? 'edit' : 'edits'})` },
     { id: `${p.word}-sounds`, label: `Sounds: ${p.delta} ${p.delta === 1 ? 'edit' : 'edits'}, ${p.phones[0].join(' ')} / ${p.phones[1].join(' ')}` },
     { id: `${p.word}-frequency`, label: p.frequency == null ? 'Frequency: not returned for this pair' : `Frequency per million words: ${p.word} ${perMillion(p.targetFrequency) ?? 'n/a'}, ${p.neighbor} ${perMillion(p.frequency)} (Datamuse)` }

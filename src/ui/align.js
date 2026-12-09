@@ -44,8 +44,8 @@ function alignTail(a, b, key) {
 }
 
 // Letter edits as the engine counts them (adjacent-swap Damerau-Levenshtein): one, except the one entry the
-// engine labels as an extra letter plus a swap.
-export const letterEdits = pair => (pair.edit.startsWith('Extra') ? 2 : 1);
+// engine labels as an extra letter plus a swap, and the classic pairs that carry their own count (was / saw: two).
+export const letterEdits = pair => pair.edits ?? (pair.edit.startsWith('Extra') ? 2 : 1);
 
 // A Datamuse frequency (occurrences per million words) printed with sensible precision.
 export function perMillion(f) {

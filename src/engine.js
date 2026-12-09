@@ -65,7 +65,28 @@ reacted R IY0 AE1 K T IH0 D
 every EH1 V ER0 IY0
 very V EH1 R IY0
 bother B AA1 DH ER0
-other AH1 DH ER0`;
+other AH1 DH ER0
+thought TH AO1 T
+house HH AW1 S
+horse HH AO1 R S
+quiet K W AY1 AH0 T
+quite K W AY1 T
+left L EH1 F T
+felt F EH1 L T
+bad B AE1 D
+dad D AE1 D
+big B IH1 G
+dig D IH1 G
+bark B AA1 R K
+dark D AA1 R K
+was W AA1 Z
+saw S AO1
+on AA1 N
+no N OW1
+who HH UW1
+how HH AW1
+won W AH1 N
+now N AW1`;
 const starter = Object.assign(Object.create(null), Object.fromEntries(entries.split('\n').map(line => {
   const [word, ...phones] = line.split(' ');
   return [word, { phones, frequency: null }];
@@ -106,7 +127,24 @@ const withoutStress = phones => phones.map(p => p.replace(/[012]/g, ''));
 // A lookalike must be a word a reader meets: Datamuse spelling neighbours rarer than this many uses per million words
 // (often misspellings or archaic forms, such as "waer" for water) are skipped. Entries without a frequency, the
 // included dictionary, are kept.
-export const MIN_NEIGHBOR_FREQUENCY = 1;
+// Raised from 1 to 5 after testing on fables: at 1, rare neighbors such as stokes, pertain and throughput were shown
+// next to real traps.
+export const MIN_NEIGHBOR_FREQUENCY = 5;
+// Archaic words a child does not meet in homework, even when old texts make them frequent enough to pass the floor.
+const ARCHAIC = new Set('thee thou thy thine hath doth ere hast canst shalt wilt wert'.split(' '));
+// The confusions reading teachers see again and again in dyslexic readers: reversals (was / saw, on / no), b and d,
+// and close shapes (house / horse, quiet / quite, though / through / thought). They are always checked, whatever the
+// word's length or frequency, and listed in the order they are shown when a passage has more than three of them.
+const CLASSIC = `house horse|horse house|quiet quite|quite quiet|though through|through though|thought through
+from form|form from|left felt|felt left|bad dad|dad bad|big dig|dig big|dark bark|bark dark
+was saw|saw was|on no|no on|who how|how who|won now|now won`.split(/[|\n]/).map(x => x.trim().split(' '));
+const CLASSIC_SHOWN = 3;
+function classicEdit(a, b) {
+  const one = spelling(a, b);
+  if (one) return { edit: /^[bd]$/.test(a[0]) && /^[bd]$/.test(b[0]) && a.slice(1) === b.slice(1) ? 'b and d flipped' : one, edits: 1 };
+  if ([...a].reverse().join('') === b) return { edit: 'Letters reversed', edits: 2 };
+  return { edit: 'Letters moved', edits: 2 };
+}
 // Two forms of one word (release, releases and released; walk and walked) are not a lookalike a reader confuses: skip a
 // pair when the longer word is the shorter one plus an inflection ending. Magic-e pairs such as plan and plane stay.
 const ENDINGS = ['s', 'es', 'd', 'ed', 'ing', 'ly'];
@@ -136,6 +174,7 @@ export function compute(input, lookups = {}) {
     for (const [neighbor, entry] of Object.entries(lexicon)) {
       if (!entry.phones?.length) continue;
       if (entry.frequency != null && entry.frequency < MIN_NEIGHBOR_FREQUENCY) continue;
+      if (ARCHAIC.has(neighbor)) continue;
       const edit = spelling(word, neighbor);
       if (!edit) continue;
       if (inflected(word, neighbor)) continue;
@@ -149,8 +188,20 @@ export function compute(input, lookups = {}) {
     }
     if (best) rows.push(best);
   }
-  rows.sort((a, b) => b.score - a.score);
-  return { text, tokens, pairs: rows.slice(0, 6), lookedUp: Object.keys(lookups).length };
+  // classic confusions found in the passage, in list order, at most three of them
+  const present = new Set(tokens.map(t => t.word));
+  const classic = [];
+  CLASSIC.forEach(([word, neighbor], i) => {
+    if (!present.has(word) || classic.some(r => r.word === word || (r.word === neighbor && r.neighbor === word)) || classic.length >= CLASSIC_SHOWN) return;
+    const target = starter[word], other = starter[neighbor];
+    const looked = Object.hasOwn(lookups, word) ? lookups[word] : null;
+    const { edit, edits } = classicEdit(word, neighbor);
+    classic.push({ word, neighbor, edit, edits, classic: true, delta: distance(withoutStress(target.phones), withoutStress(other.phones)),
+      score: 2 - i / 100, phones: [target.phones, other.phones], frequency: looked?.[neighbor]?.frequency ?? null, targetFrequency: looked?.[word]?.frequency ?? null });
+  });
+  const merged = [...classic, ...rows.filter(r => !classic.some(c => c.word === r.word))];
+  merged.sort((a, b) => b.score - a.score);
+  return { text, tokens, pairs: merged.slice(0, 6), lookedUp: Object.keys(lookups).length };
 }
 export async function getLookups(text, signal) {
   const words = contentWords(text).slice(0, 45);
