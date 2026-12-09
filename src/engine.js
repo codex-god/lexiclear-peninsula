@@ -136,10 +136,11 @@ const NAME_FREQUENCY = 10;
 const ARCHAIC = new Set('thee thou thy thine hath doth ere hast canst shalt wilt wert'.split(' '));
 // The confusions reading teachers see again and again in dyslexic readers: reversals (was / saw, on / no), b and d,
 // and close shapes (house / horse, quiet / quite, though / through / thought). They are always checked, whatever the
-// word's length or frequency, and listed in the order they are shown when a passage has more than three of them.
-const CLASSIC = `house horse|horse house|quiet quite|quite quiet|though through|through though|thought through
-from form|form from|left felt|felt left|bad dad|dad bad|big dig|dig big|dark bark|bark dark
-was saw|saw was|on no|no on|who how|how who|won now|now won`.split(/[|\n]/).map(x => x.trim().split(' '));
+// word's length or frequency. When a passage has more than three, the reversals and b / d come first, since they are
+// the most frequent.
+const CLASSIC = `was saw|saw was|on no|no on|bad dad|dad bad|big dig|dig big|dark bark|bark dark
+house horse|horse house|quiet quite|quite quiet|though through|through though|thought through
+from form|form from|left felt|felt left|who how|how who|won now|now won`.split(/[|\n]/).map(x => x.trim().split(' '));
 const CLASSIC_SHOWN = 3;
 function classicEdit(a, b) {
   const one = spelling(a, b);
